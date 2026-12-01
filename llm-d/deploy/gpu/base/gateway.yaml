@@ -1,0 +1,17 @@
+# The Istio GatewayClass owns the generated Service and Deployment.
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: gpu-inference-gateway
+  namespace: NAMESPACE
+  labels:
+    istio.io/enable-inference-extproc: "true"
+spec:
+  gatewayClassName: istio
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: Same

@@ -1,0 +1,29 @@
+router:
+  epp:
+    replicas: 1
+    flags:
+      v: 2
+    resources:
+      requests:
+        cpu: "8"
+        memory: 16Gi
+      limits:
+        cpu: "8"
+        memory: 16Gi
+  modelServers:
+    protocol: http
+    matchLabels:
+      llm-d.ai/guide: sim-inference
+  inferencePool:
+    failureMode: FailClose
+  monitoring:
+    prometheus:
+      enabled: false
+
+provider:
+  name: istio
+
+httpRoute:
+  create: true
+  inferenceGatewayName: llm-d-inference-gateway
+  requestTimeout: 300s

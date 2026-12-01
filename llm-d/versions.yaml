@@ -1,0 +1,12 @@
+# Component versions from the official llm-d v0.10.0 release.
+# Component releases intentionally have independent version numbers.
+release: v0.10.0
+source: https://github.com/llm-d/llm-d/releases/tag/v0.10.0
+submodule_commit: f22bbaf3173a326d214f06d7c769b905cb3f489a
+router_chart: v0.11.0
+router_epp_image: ghcr.io/llm-d/llm-d-router-endpoint-picker:v0.11.0
+router_disagg_sidecar_image: ghcr.io/llm-d/llm-d-router-disagg-sidecar:v0.11.0
+inference_sim_image: ghcr.io/llm-d/llm-d-inference-sim:v0.11.2
+vllm_cuda_image: docker.io/vllm/vllm-openai:v0.30.0
+gateway_api: v1.5.1
+gateway_api_inference_extension: v1.5.0

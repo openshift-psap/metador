@@ -1,0 +1,16 @@
+apiVersion: benchflow.io/v1alpha1
+kind: BenchmarkProfile
+metadata:
+  name: sim-long-output
+spec:
+  tool: guidellm
+  description: Long output (2048 tokens) — sustained connection hold, max concurrent streams
+  params:
+    mode: streaming
+    input_tokens: 128
+    output_tokens: 2048
+    # Duration is configured by benchmark_duration_seconds in the run YAML.
+  notes: |
+    Long outputs = ~31s connection hold time per request.
+    At high concurrency, tests Envoy stream limits and EPP queue depth.
+    Duration extended to 600s to accommodate longer request times.

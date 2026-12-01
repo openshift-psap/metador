@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sim-agg-config
+data:
+  NAMESPACE: dynamo-sim
+  PLANNER_IMAGE: nvcr.io/nvidia/ai-dynamo/dynamo-planner:1.5.1
+  EPP_IMAGE: nvcr.io/nvidia/ai-dynamo/dynamo-frontend:1.5.1
+  MODEL_NAME: Qwen/Qwen3-0.6B

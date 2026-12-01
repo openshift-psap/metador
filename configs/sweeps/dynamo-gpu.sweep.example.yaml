@@ -1,0 +1,36 @@
+# NOTE: When adding a parameter, ensure it is supported by both the Dynamo GPU
+# and llm-d GPU backends.
+# Copy this file and fill in deployment choices before running. No credentials here.
+
+backend: dynamo-gpu
+results_storage_class: null  # Set an RWX-capable class if the cluster default is not RWX.
+results_pvc: null  # Optional claim name; use a fresh name to preserve an existing RWO claim.
+mode: sweep  # Optional; defaults to sweep.
+namespace: dynamo-gpu  # Optional; defaults to dynamo-gpu.
+release: dynamo-gpu  # Optional; defaults to dynamo-gpu.
+
+model: Qwen/Qwen3-0.6B  # Optional; defaults to Qwen/Qwen3-0.6B.
+image: nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.5.1  # Optional; Dynamo 1.5.1 default.
+model_cache_pvc: dynamo-model-cache  # Optional; defaults to dynamo-model-cache.
+hf_secret: null  # Optional; needed only for authenticated model access.
+
+epp_component: epp  # Optional; defaults to epp.
+target: http://inference-gateway-istio.dynamo-gpu.svc.cluster.local:80  # Optional; derived from namespace.
+router_node: null  # Optional; pins the EPP and Istio Gateway when set.
+
+replicas: [8, 16, 32]  # Optional; default aggregated decode-worker capacity.
+concurrencies: [64, 256, 1024, 2048, 4096, 8192]  # Optional; sweep default.
+profiles:  # Only benchmark_duration_seconds and variants may be overridden here.
+  sim-streaming: {}
+  sim-short-output: {}
+  sim-long-output: {}
+  sim-long-input: {}
+variants: [default, no-limits]  # Optional; EPP limits only.
+benchmark_duration_seconds: 300  # Initial deadline 600s; retry deadline 1200s.
+rollout_timeout_seconds: 3600  # Optional; Dynamo GPU default is 3600.
+
+monitoring:  # Optional; custom monitoring used only with --enable-monitoring.
+  url: null
+  ca_configmap: null
+  ca_configmap_namespace: null  # Optional; defaults to namespace.
+  token_file: ''  # Optional; omit when no bearer token is required.

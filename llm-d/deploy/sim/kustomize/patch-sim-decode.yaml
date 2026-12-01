@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: decode
+spec:
+  replicas: 8
+  template:
+    spec:
+      containers:
+        - name: modelserver
+          args:
+            - "--mode=random"
+            - "--model=Qwen/Qwen3-0.6B"
+            - "--max-model-len=131072"
+            - "--max-num-seqs=256"
+            - "--max-waiting-queue-length=4096"
+            - "--time-to-first-token=150ms"
+            - "--time-to-first-token-std-dev=30ms"
+            - "--inter-token-latency=15ms"
+            - "--inter-token-latency-std-dev=3ms"
+            - "--time-factor-under-load=2.5"
+            - "--seed=42"
+          ports:
+            - name: modelserver
+              containerPort: 8000
+              protocol: TCP
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          startupProbe:
+            httpGet:
+              path: /v1/models
+              port: modelserver
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: modelserver
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /v1/models
+              port: modelserver
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3

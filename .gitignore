@@ -1,0 +1,19 @@
+.claude/
+**/.DS_Store
+__pycache__/
+/artifacts/
+
+# Local credentials, generated data, and workstation state
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/kubeconfig*
+/.claude-flow/
+/.vscode/
+/results/
+/runs/
+/temp/
+/final-plots-from-anil/
+/configs/sweeps/local/

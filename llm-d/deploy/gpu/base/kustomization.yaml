@@ -1,0 +1,66 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - config.yaml
+  - hf-token-secret.yaml
+  - model-cache-pvc.yaml
+  - model-download-job.yaml
+  - gateway.yaml
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: llm-d-gpu-config
+      fieldPath: data.NAMESPACE
+    targets:
+      - select:
+          kind: Namespace
+          name: NAMESPACE
+        fieldPaths:
+          - metadata.name
+      - select:
+          namespace: NAMESPACE
+        fieldPaths:
+          - metadata.namespace
+  - source:
+      kind: ConfigMap
+      name: llm-d-gpu-config
+      fieldPath: data.RUNTIME_IMAGE
+    targets:
+      - select:
+          kind: Job
+          name: llm-d-model-download
+        fieldPaths:
+          - spec.template.spec.containers.0.image
+  - source:
+      kind: ConfigMap
+      name: llm-d-gpu-config
+      fieldPath: data.MODEL_NAME
+    targets:
+      - select:
+          kind: Job
+          name: llm-d-model-download
+        fieldPaths:
+          - spec.template.spec.containers.0.env.0.value
+  - source:
+      kind: ConfigMap
+      name: llm-d-gpu-config
+      fieldPath: data.MODEL_CACHE_STORAGE_CLASS
+    targets:
+      - select:
+          kind: PersistentVolumeClaim
+          name: llm-d-model-cache
+        fieldPaths:
+          - spec.storageClassName
+  - source:
+      kind: ConfigMap
+      name: llm-d-gpu-config
+      fieldPath: data.MODEL_CACHE_SIZE
+    targets:
+      - select:
+          kind: PersistentVolumeClaim
+          name: llm-d-model-cache
+        fieldPaths:
+          - spec.resources.requests.storage

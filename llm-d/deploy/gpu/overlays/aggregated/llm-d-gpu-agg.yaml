@@ -1,0 +1,132 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gpu-decode
+  namespace: NAMESPACE
+  labels:
+    app.kubernetes.io/part-of: llm-d-gpu
+    experiment.psap.redhat.com/run: gpu
+    llm-d.ai/role: decode
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      experiment.psap.redhat.com/run: gpu
+      llm-d.ai/role: decode
+  template:
+    metadata:
+      labels:
+        experiment.psap.redhat.com/run: gpu
+        llm-d.ai/role: decode
+      annotations:
+        sidecar.istio.io/inject: "false"
+    spec:
+      securityContext: {}
+      initContainers:
+        - name: wait-for-model
+          image: RUNTIME_IMAGE
+          command: [python3, -c]
+          args:
+            - |
+              import os, time
+              from pathlib import Path
+
+              expected = os.environ["MODEL_NAME"]
+              marker = Path("/model-cache/.llm-d-model-ready")
+              while not marker.is_file() or marker.read_text().strip() != expected:
+                  time.sleep(5)
+          env:
+            - name: MODEL_NAME
+              value: MODEL_NAME
+            - name: HOME
+              value: /tmp
+            - name: USER
+              value: llm-d
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
+              readOnly: true
+      containers:
+        - name: modelserver
+          image: RUNTIME_IMAGE
+          imagePullPolicy: IfNotPresent
+          command: [vllm, serve]
+          args:
+            - --model
+            - MODEL_NAME
+            - --served-model-name
+            - MODEL_NAME
+            - --kv-events-config
+            - '{"enable_kv_cache_events":true}'
+          env:
+            - name: HF_HOME
+              value: /model-cache/huggingface
+            - name: HOME
+              value: /tmp
+            - name: USER
+              value: llm-d
+            - name: LOGNAME
+              value: llm-d
+            - name: VLLM_SHM_BROADCAST_TIMEOUT_SECONDS
+              value: "300"
+            - name: HF_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: llm-d-hf-token
+                  key: HF_TOKEN
+                  optional: true
+          ports:
+            - name: modelserver
+              containerPort: 8000
+          resources:
+            requests:
+              cpu: "16"
+              memory: 128Gi
+              ephemeral-storage: 20Gi
+              nvidia.com/gpu: "1"
+            limits:
+              cpu: "16"
+              memory: 128Gi
+              ephemeral-storage: 50Gi
+              nvidia.com/gpu: "1"
+          startupProbe:
+            httpGet:
+              path: /health
+              port: modelserver
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 180
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: modelserver
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: modelserver
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: llm-d-model-cache
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 20Gi

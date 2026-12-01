@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: llm-d-model-download
+  namespace: NAMESPACE
+  labels:
+    app.kubernetes.io/part-of: llm-d-gpu
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: llm-d-gpu
+    spec:
+      restartPolicy: Never
+      securityContext: {}
+      containers:
+        - name: model-download
+          image: RUNTIME_IMAGE
+          imagePullPolicy: IfNotPresent
+          command: [python3, -c]
+          args:
+            - |
+              import os
+              from pathlib import Path
+              from huggingface_hub import snapshot_download
+
+              model = os.environ["MODEL_NAME"]
+              root = Path(os.environ["HF_HOME"])
+              marker = Path("/model-cache/.llm-d-model-ready")
+              root.mkdir(parents=True, exist_ok=True)
+              snapshot_download(
+                  repo_id=model,
+                  cache_dir=str(root / "hub"),
+                  token=os.environ.get("HF_TOKEN") or None,
+              )
+              temporary = marker.with_suffix(".tmp")
+              temporary.write_text(model + "\n", encoding="utf-8")
+              temporary.replace(marker)
+          env:
+            - name: MODEL_NAME
+              value: MODEL_NAME
+            - name: HF_HOME
+              value: /model-cache/huggingface
+            - name: HOME
+              value: /tmp
+            - name: USER
+              value: llm-d
+            - name: LOGNAME
+              value: llm-d
+          envFrom:
+            - secretRef:
+                name: llm-d-hf-token
+                optional: true
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+              ephemeral-storage: 10Gi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: llm-d-model-cache

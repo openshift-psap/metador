@@ -1,0 +1,2 @@
+# Optional static PNG/SVG/PDF exports via scripts/reports.py compare --plots.
+matplotlib

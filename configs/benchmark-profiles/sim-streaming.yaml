@@ -1,0 +1,16 @@
+apiVersion: benchflow.io/v1alpha1
+kind: BenchmarkProfile
+metadata:
+  name: sim-streaming
+spec:
+  tool: guidellm
+  description: Streaming SSE responses — tests long-lived connection hold times
+  params:
+    mode: streaming
+    input_tokens: 128
+    output_tokens: 128
+    # Duration is configured by benchmark_duration_seconds in the run YAML.
+  notes: |
+    Streaming keeps connections open for full token generation duration.
+    At 15ms inter-token latency × 128 tokens ≈ 2s per connection hold.
+    Use multiple load-gen instances to reach high concurrency targets.

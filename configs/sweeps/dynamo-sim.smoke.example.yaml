@@ -1,0 +1,25 @@
+# NOTE: When adding a parameter, ensure it is supported by both the Dynamo
+# simulator and llm-d simulator backends.
+# Copy this file and fill in deployment choices before running. No credentials here.
+
+backend: dynamo-sim
+results_storage_class: null  # Set an RWX-capable class if the cluster default is not RWX.
+results_pvc: null  # Optional claim name; use a fresh name to preserve an existing RWO claim.
+mode: smoke  # Optional; defaults to sweep.
+namespace: dynamo-sim  # Optional; defaults to dynamo-sim.
+release: dynamo-sim  # Optional; defaults to dynamo-sim.
+
+model: Qwen/Qwen3-0.6B  # Optional; defaults to Qwen/Qwen3-0.6B.
+image: nvcr.io/nvidia/ai-dynamo/dynamo-planner:1.5.1  # Optional; Dynamo 1.5.1 default.
+
+epp_component: epp  # Optional; defaults to epp.
+target: http://inference-gateway-istio.dynamo-sim.svc.cluster.local:80  # Optional; derived from namespace.
+router_node: null  # Optional; pins EPP and the Istio Gateway when set.
+
+replicas: [1]  # Optional; smoke default is [1].
+concurrencies: [4]  # Optional; smoke default is [4].
+profiles:
+  sim-short-output: {}  # Inherits duration and variants below.
+variants: [default]  # Optional; smoke default is default.
+benchmark_duration_seconds: 30  # Initial deadline 60s; retry deadline 120s.
+rollout_timeout_seconds: 600  # Optional; smoke default is 600.

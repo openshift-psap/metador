@@ -1,0 +1,28 @@
+# NOTE: When adding a parameter, ensure it is supported by both the Dynamo
+# simulator and llm-d simulator backends.
+# Copy this file and fill in deployment choices before running. No credentials here.
+
+backend: llm-d-sim
+results_storage_class: null  # Set an RWX-capable class if the cluster default is not RWX.
+results_pvc: null  # Optional claim name; use a fresh name to preserve an existing RWO claim.
+mode: sweep  # Optional; defaults to sweep.
+namespace: llm-d-sim  # Optional; defaults to llm-d-sim.
+release: sim  # Optional; defaults to sim.
+
+model: Qwen/Qwen3-0.6B  # Optional; defaults to Qwen/Qwen3-0.6B at runtime.
+image: null  # Optional; serving images come from the prepared deployment.
+
+epp_component: epp  # Optional; defaults to epp.
+target: http://inference-gateway-istio.dynamo-sim.svc.cluster.local:80  # Optional; prepared gateway is used.
+router_node: null  # Optional; pins EPP and the Istio Gateway when set.
+
+replicas: [8, 16, 32]  # Optional; sweep default scales decode across these counts.
+concurrencies: [64, 256, 1024, 2048, 4096, 8192]  # Optional; sweep default.
+profiles:  # Only benchmark_duration_seconds and variants may be overridden here.
+  sim-streaming: {}
+  sim-short-output: {}
+  sim-long-output: {}
+  sim-long-input: {}
+variants: [default, no-limits]  # Optional; changes EPP limits only.
+benchmark_duration_seconds: 300  # Initial deadline 600s; retry deadline 1200s.
+rollout_timeout_seconds: 600  # Optional; runtime default is 600.

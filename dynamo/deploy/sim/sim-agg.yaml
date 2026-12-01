@@ -1,0 +1,69 @@
+apiVersion: nvidia.com/v1beta1
+kind: DynamoGraphDeployment
+metadata:
+  name: dynamo-sim
+  namespace: NAMESPACE
+spec:
+  components:
+  - name: epp
+    type: epp
+    replicas: 1
+    podTemplate:
+      spec:
+        securityContext: {}
+        containers:
+        - name: main
+          image: EPP_IMAGE
+          env:
+          - name: DYN_MODEL_NAME
+            value: MODEL_NAME
+          - name: DYN_KV_CACHE_BLOCK_SIZE
+            value: "64"
+          # Match the platform's Istio DestinationRule tlsMode=SIMPLE.
+          - name: DYN_SECURE_SERVING
+            value: "true"
+          resources:
+            requests:
+              cpu: "8"
+              memory: 16Gi
+            limits:
+              cpu: "8"
+              memory: 16Gi
+  - name: decode
+    type: decode
+    replicas: 8
+    frontendSidecar: sidecar-frontend
+    podTemplate:
+      spec:
+        securityContext: {}
+        containers:
+        - name: main
+          image: PLANNER_IMAGE
+          resources:
+            requests:
+              cpu: "2"
+              memory: 2Gi
+            limits:
+              cpu: "2"
+              memory: 2Gi
+          workingDir: /workspace
+          command:
+          - python3
+          - -m
+          - dynamo.mocker
+          args:
+          - --model-path
+          - MODEL_NAME
+          - --model-name
+          - MODEL_NAME
+          - --block-size
+          - "64"
+          - --speedup-ratio
+          - "1.0"
+        - name: sidecar-frontend
+          image: PLANNER_IMAGE
+          args:
+          - -m
+          - dynamo.frontend
+          - --router-mode
+          - direct

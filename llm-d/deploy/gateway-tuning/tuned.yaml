@@ -1,0 +1,15 @@
+apiVersion: networking.istio.io/v1
+kind: DestinationRule
+metadata:
+  name: sim-gateway-tuned
+spec:
+  host: "*.svc.cluster.local"
+  trafficPolicy:
+    connectionPool:
+      tcp:
+        maxConnections: 8192
+      http:
+        h2UpgradePolicy: UPGRADE
+        http2MaxRequests: 16384
+        maxRequestsPerConnection: 0
+        maxRetries: 3

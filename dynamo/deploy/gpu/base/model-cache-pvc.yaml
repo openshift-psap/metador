@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: dynamo-model-cache
+  namespace: NAMESPACE
+  labels:
+    app.kubernetes.io/name: dynamo-model-cache
+    app.kubernetes.io/part-of: dynamo-gpu-benchmark
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: RWX_STORAGE_CLASS
+  resources:
+    requests:
+      storage: 500Gi

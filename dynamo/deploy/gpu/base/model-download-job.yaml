@@ -1,0 +1,78 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: dynamo-model-download
+  namespace: NAMESPACE
+  labels:
+    app.kubernetes.io/name: dynamo-model-download
+    app.kubernetes.io/part-of: dynamo-gpu-benchmark
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 7200
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: dynamo-model-download
+        app.kubernetes.io/part-of: dynamo-gpu-benchmark
+    spec:
+      restartPolicy: Never
+      securityContext: {}
+      containers:
+        - name: model-download
+          image: RUNTIME_IMAGE
+          imagePullPolicy: IfNotPresent
+          command:
+            - python3
+            - -c
+          args:
+            - |
+              import os
+              from pathlib import Path
+              from huggingface_hub import snapshot_download
+
+              model = os.environ["MODEL_NAME"]
+              cache = Path(os.environ["HF_HOME"]) / "hub"
+              marker = Path("/model-cache/.dynamo-model-ready")
+              cache.mkdir(parents=True, exist_ok=True)
+              snapshot_download(
+                  repo_id=model,
+                  cache_dir=str(cache),
+                  token=os.environ.get("HF_TOKEN") or None,
+              )
+              temporary_marker = marker.with_suffix(".tmp")
+              temporary_marker.write_text(f"{model}\n", encoding="utf-8")
+              temporary_marker.replace(marker)
+          env:
+            - name: MODEL_NAME
+              value: MODEL_NAME
+            - name: HF_HOME
+              value: /model-cache/huggingface
+            - name: USER
+              value: dynamo
+            - name: LOGNAME
+              value: dynamo
+            - name: HOME
+              value: /tmp
+          envFrom:
+            - secretRef:
+                name: hf-token-secret
+                optional: true
+          resources:
+            requests:
+              cpu: "2"
+              memory: 4Gi
+              ephemeral-storage: 2Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
+              ephemeral-storage: 10Gi
+          volumeMounts:
+            - name: model-cache
+              mountPath: /model-cache
+              readOnly: false
+      volumes:
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: dynamo-model-cache
+            readOnly: false

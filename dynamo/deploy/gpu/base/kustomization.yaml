@@ -1,0 +1,88 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - config.yaml
+  - hf-token-secret.yaml
+  - model-cache-pvc.yaml
+  - model-download-job.yaml
+  - epp-pdb.yaml
+  - gateway.yaml
+  - http-route.yaml
+  - epp-authority-envoyfilter.yaml
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.NAMESPACE
+    targets:
+      - select:
+          kind: Namespace
+          name: NAMESPACE
+        fieldPaths:
+          - metadata.name
+      - select:
+          namespace: NAMESPACE
+        fieldPaths:
+          - metadata.namespace
+      - select:
+          kind: EnvoyFilter
+          name: dynamo-gpu-epp-authority
+        fieldPaths:
+          - spec.configPatches.0.match.routeConfiguration.vhost.route.name
+          - spec.configPatches.0.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.cluster_name
+          - spec.configPatches.0.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.authority
+          - spec.configPatches.2.match.routeConfiguration.vhost.route.name
+          - spec.configPatches.2.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.cluster_name
+          - spec.configPatches.2.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.authority
+        options:
+          delimiter: "."
+          index: 1
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.RUNTIME_IMAGE
+    targets:
+      - select:
+          kind: Job
+          name: dynamo-model-download
+        fieldPaths:
+          - spec.template.spec.containers.0.image
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.MODEL_CACHE_STORAGE_CLASS
+    targets:
+      - select:
+          kind: PersistentVolumeClaim
+          name: dynamo-model-cache
+        fieldPaths:
+          - spec.storageClassName
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.MODEL_CACHE_SIZE
+    targets:
+      - select:
+          kind: PersistentVolumeClaim
+          name: dynamo-model-cache
+        fieldPaths:
+          - spec.resources.requests.storage
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.MODEL_NAME
+    targets:
+      - select:
+          kind: Job
+          name: dynamo-model-download
+        fieldPaths:
+          - spec.template.spec.containers.0.env.0.value
+      - select:
+          kind: HTTPRoute
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.rules.0.matches.0.headers.0.value
+          - spec.rules.1.filters.0.requestHeaderModifier.set.0.value

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dynamo-gpu-config
+  namespace: NAMESPACE
+data:
+  NAMESPACE: dynamo-gpu
+  RUNTIME_IMAGE: nvcr.io/nvidia/ai-dynamo/vllm-runtime:1.5.1 # Keep this image tag aligned with the installed Dynamo Platform version.
+  EPP_IMAGE: nvcr.io/nvidia/ai-dynamo/dynamo-frontend:1.5.1   # Keep the EPP image on the same release line as the platform and workers.
+  MODEL_NAME: Qwen/Qwen3.8-27B-FP8
+  MODEL_CACHE_STORAGE_CLASS: shared-vast #RWX_STORAGE_CLASS This StorageClass must support ReadWriteMany across all GPU nodes.
+  MODEL_CACHE_SIZE: 500Gi
+  DECODE_GPU_COUNT: "1"
+  DECODE_CPU: "16"
+  DECODE_MEMORY_REQUEST: 128Gi
+  DECODE_MEMORY_LIMIT: 128Gi
+  DECODE_EPHEMERAL_STORAGE_REQUEST: 20Gi
+  DECODE_EPHEMERAL_STORAGE_LIMIT: 50Gi

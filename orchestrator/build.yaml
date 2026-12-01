@@ -1,0 +1,27 @@
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: sim-orchestrator
+  namespace: llm-d-sim
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: sim-orchestrator
+  namespace: llm-d-sim
+spec:
+  runPolicy: Serial
+  source:
+    type: Binary
+    binary: {}
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: orchestrator/Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: sim-orchestrator:prepared
+  resources:
+    requests: {cpu: 500m, memory: 1Gi}
+    limits: {cpu: '2', memory: 4Gi}

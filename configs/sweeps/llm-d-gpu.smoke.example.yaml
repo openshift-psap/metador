@@ -1,0 +1,34 @@
+# NOTE: When adding a parameter, ensure it is supported by both the Dynamo GPU
+# and llm-d GPU backends.
+# Copy this file and fill in deployment choices before running. No credentials here.
+
+backend: llm-d-gpu
+results_storage_class: null  # Set an RWX-capable class if the cluster default is not RWX.
+results_pvc: null  # Optional claim name; use a fresh name to preserve an existing RWO claim.
+mode: smoke  # Optional; defaults to sweep.
+namespace: llm-d-gpu  # Optional; defaults to llm-d-gpu.
+release: gpu  # Optional; defaults to gpu.
+
+model: Qwen/Qwen3-0.6B  # Optional; smoke default is Qwen/Qwen3-0.6B.
+image: docker.io/vllm/vllm-openai:v0.30.0  # Optional; defaults to the pinned llm-d image.
+model_cache_pvc: llm-d-model-cache  # Optional; defaults to llm-d-model-cache.
+hf_secret: null  # Optional; needed only for authenticated model access.
+
+epp_component: epp  # Optional; defaults to epp.
+# Optional; derived from namespace and release.
+target: http://gpu-inference-gateway-istio.llm-d-gpu.svc.cluster.local:80
+router_node: null  # Optional; pins the EPP and Istio Gateway when set.
+
+replicas: [1]  # Optional; smoke default is [1].
+concurrencies: [4]  # Optional; smoke default is [4].
+profiles:
+  sim-short-output: {}  # Inherits duration and variants below.
+variants: [default]  # Optional; smoke default is default.
+benchmark_duration_seconds: 30  # Initial deadline 60s; retry deadline 120s.
+rollout_timeout_seconds: 600  # Optional; smoke default is 600.
+
+monitoring:  # Optional; custom monitoring used only with --enable-monitoring.
+  url: https://llmd-kube-prometheus-stack-prometheus.llm-d-monitoring.svc:9090
+  ca_configmap: prometheus-web-tls-ca
+  ca_configmap_namespace: llm-d-monitoring  # Optional; defaults to namespace.
+  token_file: ''  # Optional; omit when no bearer token is required.

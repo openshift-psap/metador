@@ -1,0 +1,14 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: dynamo-gpu-epp
+  namespace: NAMESPACE
+  labels:
+    app.kubernetes.io/name: dynamo-gpu-epp
+    app.kubernetes.io/part-of: dynamo-gpuuction-benchmark
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      nvidia.com/dynamo-graph-deployment-name: dynamo-gpu
+      nvidia.com/dynamo-component-type: epp

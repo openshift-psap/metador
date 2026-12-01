@@ -1,0 +1,9 @@
+**
+!configs/
+!configs/**
+!llm-d/
+!llm-d/**
+!orchestrator/
+!orchestrator/Dockerfile
+!scripts/
+!scripts/**

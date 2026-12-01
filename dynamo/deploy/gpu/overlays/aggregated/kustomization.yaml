@@ -1,0 +1,115 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../base
+  - dynamo-gpu-agg.yaml
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.NAMESPACE
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - metadata.namespace
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.RUNTIME_IMAGE
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.initContainers.0.image
+          - spec.components.1.podTemplate.spec.containers.0.image
+          - spec.components.1.podTemplate.spec.containers.1.image
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.EPP_IMAGE
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.0.podTemplate.spec.containers.0.image
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.MODEL_NAME
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.0.podTemplate.spec.containers.0.env.0.value
+          - spec.components.1.podTemplate.spec.initContainers.0.env.0.value
+          - spec.components.1.podTemplate.spec.containers.0.args.1
+          - spec.components.1.podTemplate.spec.containers.0.args.3
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.DECODE_GPU_COUNT
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.resources.requests.[nvidia.com/gpu]
+          - spec.components.1.podTemplate.spec.containers.0.resources.limits.[nvidia.com/gpu]
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.DECODE_CPU
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.resources.requests.cpu
+          - spec.components.1.podTemplate.spec.containers.0.resources.limits.cpu
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.DECODE_MEMORY_REQUEST
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.resources.requests.memory
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.DECODE_MEMORY_LIMIT
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.resources.limits.memory
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.DECODE_EPHEMERAL_STORAGE_REQUEST
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.resources.requests.ephemeral-storage
+  - source:
+      kind: ConfigMap
+      name: dynamo-gpu-config
+      fieldPath: data.DECODE_EPHEMERAL_STORAGE_LIMIT
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-gpu
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.resources.limits.ephemeral-storage

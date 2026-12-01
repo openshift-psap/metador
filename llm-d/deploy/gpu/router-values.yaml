@@ -1,0 +1,28 @@
+router:
+  epp:
+    replicas: 1
+    flags:
+      v: 2
+    resources:
+      requests:
+        cpu: "8"
+        memory: 16Gi
+      limits:
+        cpu: "8"
+        memory: 16Gi
+  inferencePool:
+    failureMode: FailClose
+  modelServers:
+    protocol: http
+    matchLabels:
+      experiment.psap.redhat.com/run: gpu
+      llm-d.ai/role: decode
+  monitoring:
+    prometheus:
+      enabled: false
+provider:
+  name: istio
+httpRoute:
+  create: true
+  inferenceGatewayName: gpu-inference-gateway
+  requestTimeout: 300s

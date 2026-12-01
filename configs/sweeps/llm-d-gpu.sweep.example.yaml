@@ -1,0 +1,37 @@
+# NOTE: When adding a parameter, ensure it is supported by both the Dynamo GPU
+# and llm-d GPU backends.
+# Copy this file and fill in deployment choices before running. No credentials here.
+
+backend: llm-d-gpu
+results_storage_class: null  # Set an RWX-capable class if the cluster default is not RWX.
+results_pvc: null  # Optional claim name; use a fresh name to preserve an existing RWO claim.
+mode: sweep  # Optional; defaults to sweep.
+namespace: llm-d-gpu  # Optional; defaults to llm-d-gpu.
+release: gpu  # Optional; defaults to gpu.
+
+model: Qwen/Qwen3-0.6B  # Optional; defaults to Qwen/Qwen3-0.6B.
+image: docker.io/vllm/vllm-openai:v0.30.0  # Optional; defaults to the pinned llm-d image.
+model_cache_pvc: llm-d-model-cache  # Optional; defaults to llm-d-model-cache.
+hf_secret: null  # Optional; needed only for authenticated model access.
+
+epp_component: epp  # Optional; defaults to epp.
+# Optional; derived from namespace and release.
+target: http://gpu-inference-gateway-istio.llm-d-gpu.svc.cluster.local:80
+router_node: null  # Optional; pins the EPP and Istio Gateway when set.
+
+replicas: [8, 16, 32]  # Optional; default aggregated decode-worker capacity.
+concurrencies: [64, 256, 1024, 2048, 4096, 8192]  # Optional; sweep default.
+profiles:  # Only benchmark_duration_seconds and variants may be overridden here.
+  sim-streaming: {}
+  sim-short-output: {}
+  sim-long-output: {}
+  sim-long-input: {}
+variants: [default, no-limits]  # Optional; defaults to both variants.
+benchmark_duration_seconds: 300  # Initial deadline 600s; retry deadline 1200s.
+rollout_timeout_seconds: 3600  # Optional; llm-d GPU default is 3600.
+
+monitoring:  # Optional; custom monitoring used only with --enable-monitoring.
+  url: null
+  ca_configmap: null
+  ca_configmap_namespace: null  # Optional; defaults to namespace.
+  token_file: ''  # Optional; omit when no bearer token is required.

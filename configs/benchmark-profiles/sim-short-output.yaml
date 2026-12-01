@@ -1,0 +1,15 @@
+apiVersion: benchflow.io/v1alpha1
+kind: BenchmarkProfile
+metadata:
+  name: sim-short-output
+spec:
+  tool: guidellm
+  description: Short output (32 tokens) — fast connection turnover, max req/s
+  params:
+    mode: streaming
+    input_tokens: 128
+    output_tokens: 32
+    # Duration is configured by benchmark_duration_seconds in the run YAML.
+  notes: |
+    Short outputs = fast connection release ≈ 0.6s per request.
+    Maximizes connection creation rate and EPP routing decisions/sec.

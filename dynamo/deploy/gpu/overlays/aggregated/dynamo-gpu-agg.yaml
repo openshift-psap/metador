@@ -1,0 +1,152 @@
+apiVersion: nvidia.com/v1beta1
+kind: DynamoGraphDeployment
+metadata:
+  name: dynamo-gpu
+  namespace: NAMESPACE
+  labels:
+    app.kubernetes.io/name: dynamo-gpu
+    app.kubernetes.io/part-of: dynamo-gpu-benchmark
+    app.kubernetes.io/component: aggregated
+spec:
+  backendFramework: vllm
+  components:
+    - name: epp
+      type: epp
+      replicas: 1
+      podTemplate:
+        metadata:
+          labels:
+            app.kubernetes.io/name: dynamo-gpu-epp
+            app.kubernetes.io/part-of: dynamo-gpu-benchmark
+        spec:
+          securityContext: {}
+          containers:
+            - name: main
+              image: EPP_IMAGE
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: DYN_MODEL_NAME
+                  value: MODEL_NAME
+                - name: DYN_KV_CACHE_BLOCK_SIZE
+                  value: "64"
+                # Match the platform's Istio DestinationRule tlsMode=SIMPLE.
+                - name: DYN_SECURE_SERVING
+                  value: "true"
+              envFrom:
+                - secretRef:
+                    name: hf-token-secret
+                    optional: true
+              resources:
+                requests:
+                  cpu: "8"
+                  memory: 16Gi
+                limits:
+                  cpu: "8"
+                  memory: 16Gi
+
+    # This worker performs both prefill and decode. Its stable name remains
+    # "decode" so replica sweeps can target the same component in either mode.
+    - name: decode
+      type: decode
+      replicas: 1
+      sharedMemorySize: 16Gi
+      frontendSidecar: sidecar-frontend
+      podTemplate:
+        metadata:
+          labels:
+            app.kubernetes.io/name: dynamo-gpu-decode
+            app.kubernetes.io/part-of: dynamo-gpu-benchmark
+        spec:
+          securityContext: {}
+          terminationGracePeriodSeconds: 120
+          initContainers:
+            - name: wait-for-model-cache
+              image: RUNTIME_IMAGE
+              imagePullPolicy: IfNotPresent
+              command:
+                - sh
+                - -ec
+              args:
+                - |
+                  marker=/model-cache/.dynamo-model-ready
+                  until [ -f "$marker" ] && [ "$(cat "$marker")" = "$MODEL_NAME" ]; do
+                    echo "Waiting for model cache to contain ${MODEL_NAME}."
+                    sleep 10
+                  done
+              env:
+                - name: MODEL_NAME
+                  value: MODEL_NAME
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  cpu: 100m
+                  memory: 64Mi
+              volumeMounts:
+                - name: model-cache
+                  mountPath: /model-cache
+                  readOnly: true
+          containers:
+            - name: main
+              image: RUNTIME_IMAGE
+              imagePullPolicy: IfNotPresent
+              workingDir: /workspace/examples/backends/vllm
+              command:
+                - python3
+                - -m
+                - dynamo.vllm
+              args:
+                - --model
+                - MODEL_NAME
+                - --served-model-name
+                - MODEL_NAME
+                - --kv-events-config
+                - '{"enable_kv_cache_events":true}'
+              env:
+                # OpenShift assigns an arbitrary UID that may not exist in
+                # /etc/passwd. Keep Python/PyTorch from resolving that UID.
+                - name: USER
+                  value: dynamo
+                - name: LOGNAME
+                  value: dynamo
+                - name: HOME
+                  value: /tmp
+                - name: TORCHINDUCTOR_CACHE_DIR
+                  value: /tmp/torchinductor
+                - name: HF_HOME
+                  value: /model-cache/huggingface
+              envFrom:
+                - secretRef:
+                    name: hf-token-secret
+                    optional: true
+              resources:
+                requests:
+                  cpu: "16"
+                  memory: 128Gi
+                  ephemeral-storage: 20Gi
+                  nvidia.com/gpu: "1"
+                limits:
+                  cpu: "16"
+                  memory: 128Gi
+                  ephemeral-storage: 50Gi
+                  nvidia.com/gpu: "1"
+              volumeMounts:
+                - name: model-cache
+                  mountPath: /model-cache
+            - name: sidecar-frontend
+              image: RUNTIME_IMAGE
+              imagePullPolicy: IfNotPresent
+              args:
+                - -m
+                - dynamo.frontend
+                - --router-mode
+                - direct
+              envFrom:
+                - secretRef:
+                    name: hf-token-secret
+                    optional: true
+          volumes:
+            - name: model-cache
+              persistentVolumeClaim:
+                claimName: dynamo-model-cache

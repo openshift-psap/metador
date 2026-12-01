@@ -1,0 +1,96 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: sim-orchestrator
+  namespace: llm-d-sim
+spec:
+  suspend: true
+  backoffLimit: 0
+  template:
+    metadata:
+      annotations:
+        sidecar.istio.io/inject: 'false'
+    spec:
+      serviceAccountName: sim-orchestrator
+      restartPolicy: Never
+      nodeSelector:
+        kubernetes.io/hostname: example-cpu-node
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroup: 1000990000
+      containers:
+      - name: orchestrator
+        image: image-registry.openshift-image-registry.svc:5000/llm-d-sim/sim-orchestrator:prepared
+        imagePullPolicy: Always
+        resources:
+          requests:
+            cpu: 100m
+            memory: 16Gi
+          limits:
+            cpu: '1'
+            # Full GuideLLM shard JSON is parsed sequentially after load completes.
+            memory: 16Gi
+        securityContext: &id001
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        env:
+        - name: SWEEP_RUN_DIR
+          value: /workspace/artifacts/llm-d-sim/runs/next-run
+        - name: SWEEP_RESUME
+          value: 'false'
+        - name: PROMETHEUS_URL
+          value: https://thanos-querier.openshift-monitoring.svc:9091
+        - name: PROMETHEUS_TOKEN_FILE
+          value: /var/run/secrets/kubernetes.io/serviceaccount/token
+        - name: PROMETHEUS_CA_FILE
+          value: /var/run/service-ca/service-ca.crt
+        - name: RESULTS_PVC
+          value: sim-orchestrator-results
+        - name: RESULTS_PVC_ROOT
+          value: /workspace/results/llm-d-sim
+        - name: RESULTS_PVC_SUBPATH
+          value: results
+        - name: RESULTS_FS_GROUP
+          value: '1000990000'
+        - name: SWEEP_CONFIG
+          value: /var/run/sweep-config/run.yaml
+        volumeMounts:
+        - name: results
+          mountPath: /workspace/results/llm-d-sim
+          subPath: results
+        - name: results
+          mountPath: /workspace/artifacts/llm-d-sim
+          subPath: metadata
+        - name: service-ca
+          mountPath: /var/run/service-ca
+          readOnly: true
+        - name: run-config
+          mountPath: /var/run/sweep-config
+          readOnly: true
+      volumes:
+      - name: results
+        persistentVolumeClaim:
+          claimName: sim-orchestrator-results
+      - name: service-ca
+        configMap:
+          name: sim-orchestrator-service-ca
+      - name: run-config
+        configMap:
+          name: sim-orchestrator-config
+      initContainers:
+      - name: prepare-storage
+        image: image-registry.openshift-image-registry.svc:5000/llm-d-sim/sim-orchestrator:prepared
+        imagePullPolicy: Always
+        command:
+        - python3
+        - -c
+        - from pathlib import Path; [Path(p).mkdir(parents=True, exist_ok=True) for
+          p in ("/storage/results", "/storage/metadata")]
+        securityContext: *id001
+        volumeMounts:
+        - name: results
+          mountPath: /storage

@@ -1,0 +1,107 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespace.yaml
+  - config.yaml
+  - hf-token-secret.yaml
+  - gateway.yaml
+  - sim-agg.yaml
+  - http-route-agg.yaml
+  - epp-authority-agg.yaml
+
+replacements:
+  - source:
+      kind: ConfigMap
+      name: sim-agg-config
+      fieldPath: data.NAMESPACE
+    targets:
+      - select:
+          kind: Namespace
+          name: NAMESPACE
+        fieldPaths:
+          - metadata.name
+      - select:
+          kind: ConfigMap
+          name: sim-agg-config
+        fieldPaths:
+          - metadata.namespace
+        options:
+          create: true
+      - select:
+          kind: Secret
+          name: hf-token-secret
+        fieldPaths:
+          - metadata.namespace
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-sim
+        fieldPaths:
+          - metadata.namespace
+      - select:
+          kind: Gateway
+          name: inference-gateway
+        fieldPaths:
+          - metadata.namespace
+      - select:
+          kind: HTTPRoute
+          name: dynamo-sim
+        fieldPaths:
+          - metadata.namespace
+      - select:
+          kind: EnvoyFilter
+          name: dynamo-sim-epp-authority
+        fieldPaths:
+          - metadata.namespace
+      - select:
+          kind: EnvoyFilter
+          name: dynamo-sim-epp-authority
+        fieldPaths:
+          - spec.configPatches.0.match.routeConfiguration.vhost.route.name
+          - spec.configPatches.0.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.cluster_name
+          - spec.configPatches.0.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.authority
+          - spec.configPatches.2.match.routeConfiguration.vhost.route.name
+          - spec.configPatches.2.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.cluster_name
+          - spec.configPatches.2.patch.value.typed_per_filter_config.[envoy.filters.http.ext_proc].overrides.grpc_service.envoy_grpc.authority
+        options:
+          delimiter: "."
+          index: 1
+  - source:
+      kind: ConfigMap
+      name: sim-agg-config
+      fieldPath: data.PLANNER_IMAGE
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-sim
+        fieldPaths:
+          - spec.components.1.podTemplate.spec.containers.0.image
+          - spec.components.1.podTemplate.spec.containers.1.image
+  - source:
+      kind: ConfigMap
+      name: sim-agg-config
+      fieldPath: data.EPP_IMAGE
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-sim
+        fieldPaths:
+          - spec.components.0.podTemplate.spec.containers.0.image
+  - source:
+      kind: ConfigMap
+      name: sim-agg-config
+      fieldPath: data.MODEL_NAME
+    targets:
+      - select:
+          kind: DynamoGraphDeployment
+          name: dynamo-sim
+        fieldPaths:
+          - spec.components.0.podTemplate.spec.containers.0.env.0.value
+          - spec.components.1.podTemplate.spec.containers.0.args.1
+          - spec.components.1.podTemplate.spec.containers.0.args.3
+      - select:
+          kind: HTTPRoute
+          name: dynamo-sim
+        fieldPaths:
+          - spec.rules.0.matches.0.headers.0.value
+          - spec.rules.1.filters.0.requestHeaderModifier.set.0.value

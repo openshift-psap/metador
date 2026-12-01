@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: llm-d-gpu-config
+  namespace: NAMESPACE
+data:
+  NAMESPACE: llm-d-gpu
+  MODEL_NAME: Qwen/Qwen3.8-27B-FP8
+  RUNTIME_IMAGE: docker.io/vllm/vllm-openai:v0.30.0
+  # Change this if the target cluster uses a different RWX-capable class.
+  MODEL_CACHE_STORAGE_CLASS: shared-vast
+  MODEL_CACHE_SIZE: 500Gi
+  DECODE_GPU_COUNT: "1"
+  DECODE_CPU: "16"
+  DECODE_MEMORY_REQUEST: 128Gi
+  DECODE_MEMORY_LIMIT: 128Gi
+  DECODE_EPHEMERAL_STORAGE_REQUEST: 20Gi
+  DECODE_EPHEMERAL_STORAGE_LIMIT: 50Gi
